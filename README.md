@@ -2,36 +2,26 @@
 
 A Python CLI tool that queries UniFi APIs and exports a complete device inventory (switches, APs, gateways) into structured JSON files. Supports both the UniFi Cloud API and direct local controller connections.
 
-## Quick Start
+---
+
+## Setup — Linux / WSL
+
+### 1. Install Python (if not already installed)
 
 ```bash
-# 1. Run the setup script (creates venv, installs dependencies, creates .env)
-bash setup.sh
-
-# 2. Edit .env and add your credentials
-nano .env
-
-# 3. Run the exporter
-bash run.sh
+python3 --version
 ```
 
-That's it. The exported data will be in the `exports/` directory.
-
-## Requirements
-
-- **Linux or WSL** (Windows Subsystem for Linux)
-- **Python 3.10+**
-
-If Python isn't installed:
+If that shows Python 3.10 or higher, you're good. If not, install it:
 
 ```bash
 sudo apt update
 sudo apt install python3 python3-venv
 ```
 
-## Setup (Step by Step)
+### 2. Run the setup script
 
-### 1. Run the setup script
+Open a terminal, `cd` into the project folder, and run:
 
 ```bash
 bash setup.sh
@@ -43,7 +33,7 @@ This will:
 - Install all required packages
 - Create a `.env` file from the template
 
-### 2. Configure credentials
+### 3. Configure credentials
 
 Open `.env` in a text editor:
 
@@ -51,9 +41,144 @@ Open `.env` in a text editor:
 nano .env
 ```
 
-You need **at least one** of the following:
+Fill in your credentials (see [Credential Options](#credential-options) below), then save and close (`Ctrl+O`, `Enter`, `Ctrl+X` in nano).
 
-#### Option A: Local Controller (recommended)
+### 4. Run the exporter
+
+```bash
+bash run.sh
+```
+
+With options:
+
+```bash
+bash run.sh --no-diff         # Skip diff comparison
+bash run.sh --output-dir DIR  # Custom output directory
+```
+
+### 5. Send the results
+
+```bash
+cd exports
+zip -r latest_export.zip latest/
+```
+
+Then email or share `latest_export.zip`.
+
+---
+
+## Setup — Windows (PowerShell)
+
+### 1. Install Python
+
+Open PowerShell and check if Python is installed:
+
+```powershell
+python --version
+```
+
+If Python is **not installed** or the version is below 3.10, install it using one of these methods:
+
+**Option A — Microsoft Store (easiest):**
+
+```powershell
+winget install Python.Python.3.12
+```
+
+After installing, **close and reopen PowerShell**, then verify:
+
+```powershell
+python --version
+```
+
+**Option B — Manual download:**
+
+1. Go to https://www.python.org/downloads/
+2. Download the latest Python 3.12+ installer
+3. Run the installer — **check "Add python.exe to PATH"** at the bottom of the first screen
+4. Click "Install Now"
+5. Close and reopen PowerShell, then verify with `python --version`
+
+### 2. Navigate to the project folder
+
+```powershell
+cd C:\path\to\ubiquity_query_tool
+```
+
+### 3. Create a virtual environment
+
+```powershell
+python -m venv .venv
+```
+
+### 4. Activate the virtual environment
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+If you get an error about execution policies, run this first and then try again:
+
+```powershell
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+.venv\Scripts\Activate.ps1
+```
+
+Your prompt should now show `(.venv)` at the beginning.
+
+### 5. Install dependencies
+
+```powershell
+pip install -r requirements.txt
+```
+
+### 6. Create and configure the .env file
+
+```powershell
+Copy-Item .env.example .env
+notepad .env
+```
+
+Notepad will open. Fill in your credentials (see [Credential Options](#credential-options) below), save, and close Notepad.
+
+### 7. Run the exporter
+
+```powershell
+python main.py --verbose
+```
+
+With options:
+
+```powershell
+python main.py --no-diff         # Skip diff comparison
+python main.py --output-dir DIR  # Custom output directory
+```
+
+### 8. Send the results
+
+```powershell
+Compress-Archive -Path exports\latest\* -DestinationPath latest_export.zip
+```
+
+Then email or share `latest_export.zip`.
+
+### Running it again later
+
+Each time you open a new PowerShell window, you need to activate the virtual environment before running:
+
+```powershell
+cd C:\path\to\ubiquity_query_tool
+.venv\Scripts\Activate.ps1
+python main.py --verbose
+```
+
+---
+
+## Credential Options
+
+Open your `.env` file and fill in **at least one** of the following:
+
+### Option A: Local Controller (recommended)
 
 This connects directly to the UniFi controller and gives the richest data — full device details including switch model, firmware version, port tables, PoE status, uptime, and more.
 
@@ -67,7 +192,7 @@ UNIFI_PASSWORD=your_admin_password
 - Use a local admin account on the controller
 - The tool uses **read-only** API calls — it will not modify anything
 
-#### Option B: Cloud API
+### Option B: Cloud API
 
 This connects to unifi.ui.com. Provides host and site information. Device details are only returned if your account is the **owner** of the UniFi host.
 
@@ -80,22 +205,11 @@ To generate an API key:
 2. Go to **Settings** -> **API Keys**
 3. Click **Create API Key**, name it, and copy the key
 
-#### Using Both
+### Using Both
 
 You can set both. The tool will pull host/site data from the cloud API and full device details from the local controller.
 
-### 3. Run the exporter
-
-```bash
-bash run.sh
-```
-
-Or with options:
-
-```bash
-bash run.sh --no-diff        # Skip diff comparison
-bash run.sh --output-dir DIR  # Custom output directory
-```
+---
 
 ## Output
 
@@ -132,14 +246,3 @@ On subsequent runs, the tool automatically compares against the previous export 
 - **Changed devices** — same MAC but different firmware, IP, name, or status
 
 Use `--no-diff` to skip this comparison.
-
-## Sending Results
-
-To share the export data, zip the latest export directory:
-
-```bash
-cd exports
-zip -r latest_export.zip latest/
-```
-
-Then send `latest_export.zip` via email or file share.
